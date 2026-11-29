@@ -81,7 +81,8 @@ G = ox.add_edge_speeds(G); G = ox.add_edge_travel_times(G)
 nx_df = pd.DataFrame([{"osmid": n, "lon": d["x"], "lat": d["y"]} for n, d in G.nodes(data=True)])
 ng = gpd.GeoDataFrame(nx_df, geometry=gpd.points_from_xy(nx_df.lon, nx_df.lat), crs="EPSG:4326")
 ng = gpd.sjoin(ng, wards[["ward", "geometry"]], predicate="within", how="left").drop(columns="index_right")
-s1 = pd.read_csv("data_small/stage1_node_risk_scores.csv")
+import glob
+s1 = pd.read_csv(sorted(glob.glob("data_small/*stage1_node_risk_scores.csv"))[0])  # web upload added an "N-" name prefix
 tree = cKDTree(np.c_[s1.lon, s1.lat * 1.0])
 d, i = tree.query(np.c_[ng.lon, ng.lat])
 ng["s1"] = np.where(d < 0.002, s1.risk_score.to_numpy()[i], np.nan)  # ~200 m
