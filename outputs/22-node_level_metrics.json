@@ -1,0 +1,9 @@
+{
+ "within_ward_auc_mean": 0.6495758526589808,
+ "within_ward_auc_median": 0.6894934430137756,
+ "top20_capture_mean": 0.145894810008512,
+ "node_day_auc_mean": 0.6688451115721773,
+ "node_day_auc_median": 0.7009524709886318,
+ "n_flood_ward_days": 1991,
+ "label_rule": "node within 150 m of an official flood point"
+}
