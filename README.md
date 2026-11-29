@@ -23,8 +23,24 @@ precision_at_5pct_far = share of alerts that are real when alarms are set to fir
 - D each ward's own past complaints (flood 7/30/90/365 days, drain, other, days since last flood, all shifted one day): +0.013 AUC.
 - E previous-day flood complaints in neighbouring wards and city-wide: +0.012 AUC, AP 0.121 to 0.148, recall at 5% false alarms 34% to 40%.
 
+## Stage 1 (GraphSAGE node scores) + Stage 2 ensemble
+Stage 1 input: `data_small/` (file name carries a `N-` prefix from the web upload; the script matches it) (157,533 nodes in the 8 BBMP zones: node_id, lon, lat, risk_score; out-of-fold, 8-fold leave-one-zone-out GraphSAGE, 45 epochs, hidden 64, seed 42). It is a retrain of the team notebook's GraphSAGE part, so it may differ slightly from Krishna's own run. Per-zone AUC of the scores: 0.56 to 0.73.
+Each node is assigned to its ward, then four ward features are made (mean, max, 90th percentile, share of nodes in the city's top 10%). Same split and tuning as above. Run: `WL_DATA_ROOT=/path/to/team/repo python run_ensemble.py` then `python make_figs.py`.
+
+| model | auc | avg_precision | recall_at_5pct_far | precision_at_5pct_far | within_day_auc |
+|---|---|---|---|---|---|
+| Stage 1 alone (ward mean GraphSAGE score, static) | 0.534 | 0.022 | 0.027 | 0.013 | 0.544 |
+| Stage 2 alone (model E above) | 0.832 | 0.148 | 0.395 | 0.145 | 0.743 |
+| Blend, rank average (weight on Stage 2 picked on 2023: 1.0) | 0.832 | 0.148 | 0.395 | 0.145 | 0.743 |
+| Stacked: model E + Stage 1 ward features | 0.831 | 0.146 | 0.383 | 0.141 | 0.741 |
+
+Result: **adding Stage 1 does not improve the ward-day model.** The blend picks zero weight for Stage 1. Stacking is slightly worse (paired bootstrap over test months, stacked minus Stage 2, AUC: -0.003 to -0.0002). The same holds in every zone (`outputs/ensemble_by_zone.csv`).
+Why: Stage 1 is a static "where" score. Across wards it is only weakly linked to where complaints actually happened (Spearman 0.16 with each ward's test-period flood days, versus 0.87 for the Stage 2 average score), and it has no information about "when". Ward complaint history already carries the where.
+Maps and the AUC chart are made by `make_figs.py` (PNG files are not committed). Stage 1 may still be useful at node level (street/road routing), which a ward-day label cannot measure.
+Caveat: zones with few flood days (e.g. Dasarahalli) have noisy per-zone numbers.
+
 ## Honest limits
-- Krishna's Stage 1 graph CSVs (data/graph/gnn_graph_nodes.csv, edges.csv) are gitignored and not in the shared Drive, so his GraphSAGE risk score could not be fed in. Section C uses ward-level terrain/drain aggregates as a stand-in. Once the CSVs exist, add a per-ward mean/max Stage 1 score as a feature and re-run.
+- Stage 1 scores are now included (see above). They come from a retrain of the team notebook's GraphSAGE code, not Krishna's exact saved run.
 - E uses complaints from the previous day, so it needs the complaint feed to be current at prediction time.
 - Still a weak alert system: about 1 in 7 alerts is real at 5% false alarms. Complaints are a noisy label for flooding.
 - Ward-level mean features hide spots, and one test period (18 months) has few flood days.
