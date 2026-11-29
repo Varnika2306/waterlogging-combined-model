@@ -24,7 +24,7 @@ precision_at_5pct_far = share of alerts that are real when alarms are set to fir
 - E previous-day flood complaints in neighbouring wards and city-wide: +0.012 AUC, AP 0.121 to 0.148, recall at 5% false alarms 34% to 40%.
 
 ## Stage 1 (GraphSAGE node scores) + Stage 2 ensemble
-Stage 1 input: `data_small/stage1_node_risk_scores.csv` (157,533 nodes in the 8 BBMP zones: node_id, lon, lat, risk_score; out-of-fold, 8-fold leave-one-zone-out GraphSAGE, 45 epochs, hidden 64, seed 42). It is a retrain of the team notebook's GraphSAGE part, so it may differ slightly from Krishna's own run. Per-zone AUC of the scores: 0.56 to 0.73.
+Stage 1 input: `data_small/*stage1_node_risk_scores.csv` (the file name carries an `N-` prefix from the web upload; the scripts glob for it) (157,533 nodes in the 8 BBMP zones: node_id, lon, lat, risk_score; out-of-fold, 8-fold leave-one-zone-out GraphSAGE, 45 epochs, hidden 64, seed 42). It is a retrain of the team notebook's GraphSAGE part, so it may differ slightly from Krishna's own run. Per-zone AUC of the scores: 0.56 to 0.73.
 Each node is assigned to its ward, then four ward features are made (mean, max, 90th percentile, share of nodes in the city's top 10%). Same split and tuning as above. Run: `WL_DATA_ROOT=/path/to/team/repo python run_ensemble.py` then `python make_figs.py`.
 
 | model | auc | avg_precision | recall_at_5pct_far | precision_at_5pct_far | within_day_auc |
